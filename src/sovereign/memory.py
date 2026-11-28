@@ -25,6 +25,7 @@ class MemoryStore:
         self.database = str(database)
         self._uri = False
         self._keeper: sqlite3.Connection | None = None
+        self._closed = False
         if self.database == ":memory:":
             # Separate sqlite3.connect(":memory:") calls create separate databases.
             # A shared-cache URI plus a keeper connection preserves one in-memory
@@ -41,15 +42,28 @@ class MemoryStore:
         self._initialize()
 
     def _connect(self) -> sqlite3.Connection:
+        if self._closed:
+            raise RuntimeError("MemoryStore is closed")
         connection = sqlite3.connect(self.database, uri=self._uri)
         connection.row_factory = sqlite3.Row
         return connection
 
     def close(self) -> None:
-        """Release the keeper connection used by an in-memory database."""
+        """Close the store and release its in-memory keeper connection, if any."""
+        if self._closed:
+            return
         if self._keeper is not None:
             self._keeper.close()
             self._keeper = None
+        self._closed = True
+
+    def __enter__(self) -> "MemoryStore":
+        if self._closed:
+            raise RuntimeError("MemoryStore is closed")
+        return self
+
+    def __exit__(self, exc_type: object, exc_value: object, traceback: object) -> None:
+        self.close()
 
     def _initialize(self) -> None:
         with self._connect() as connection:

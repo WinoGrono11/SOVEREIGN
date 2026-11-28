@@ -42,6 +42,7 @@ Memory is an explicit subsystem outside the model provider. Replacing the model 
 
 `MemoryStore(":memory:")` uses a shared in-process SQLite database so separate
 store operations see the same records for the lifetime of the instance. Call
-`close()` when the in-memory store is no longer needed to release its keeper
-connection. This mode is ephemeral and is not a substitute for a persistent
-database file or an export.
+`close()` when the store is no longer needed, or use it as a context manager so
+it closes automatically on exit. Closing is idempotent; later operations on a
+closed store raise `RuntimeError`. This mode is ephemeral and is not a substitute
+for a persistent database file or an export.

@@ -50,3 +50,14 @@ def test_in_memory_store_persists_across_operations():
     assert store.search("ephemeral")[0]["id"] == created["id"]
 
     store.close()
+
+
+
+def test_context_manager_closes_store_and_close_is_idempotent():
+    with MemoryStore(":memory:") as store:
+        created = store.add("Context-managed memory is released on exit.")
+        assert store.get(created["id"]) is not None
+
+    store.close()
+    with pytest.raises(RuntimeError, match="MemoryStore is closed"):
+        store.get(created["id"])
