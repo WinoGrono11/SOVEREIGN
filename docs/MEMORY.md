@@ -46,3 +46,9 @@ store operations see the same records for the lifetime of the instance. Call
 it closes automatically on exit. Closing is idempotent; later operations on a
 closed store raise `RuntimeError`. This mode is ephemeral and is not a substitute
 for a persistent database file or an export.
+## Tag validation
+
+Tags must be supplied as an iterable of strings. A single string or bytes
+object is rejected instead of being split into individual characters; non-string
+items are rejected. Blank tags are ignored, whitespace is trimmed, and
+duplicates are removed and sorted for stable storage.
