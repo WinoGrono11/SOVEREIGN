@@ -61,6 +61,8 @@ def test_context_manager_closes_store_and_close_is_idempotent():
     store.close()
     with pytest.raises(RuntimeError, match="MemoryStore is closed"):
         store.get(created["id"])
+
+
 def test_tags_are_normalized_and_reject_invalid_inputs(tmp_path):
     store = MemoryStore(tmp_path / "memory.sqlite3")
     created = store.add("Tagged note", tags=[" research ", "", "research", "lab"])
