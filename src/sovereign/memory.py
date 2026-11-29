@@ -14,6 +14,26 @@ from pathlib import Path
 from typing import Any, Iterable
 
 
+def _normalize_tags(tags: Iterable[str]) -> list[str]:
+    """Normalize tags and reject ambiguous or invalid tag containers."""
+    if isinstance(tags, (str, bytes)):
+        raise TypeError("tags must be an iterable of strings, not a string")
+
+    try:
+        iterator = iter(tags)
+    except TypeError as exc:
+        raise TypeError("tags must be an iterable of strings") from exc
+
+    normalized: set[str] = set()
+    for tag in iterator:
+        if not isinstance(tag, str):
+            raise TypeError("tags must contain only strings")
+        value = tag.strip()
+        if value:
+            normalized.add(value)
+    return sorted(normalized)
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -93,7 +113,7 @@ class MemoryStore:
         """Store one memory. This explicit call is the only write-on-create path."""
         if not isinstance(content, str) or not content.strip():
             raise ValueError("content must be a non-empty string")
-        normalized_tags = sorted({tag.strip() for tag in tags if tag.strip()})
+        normalized_tags = _normalize_tags(tags)
         memory_id = str(uuid.uuid4())
         timestamp = _now()
         with self._connect() as connection:
@@ -155,9 +175,7 @@ class MemoryStore:
         new_content = current["content"] if content is None else content.strip()
         if not new_content:
             raise ValueError("content must be a non-empty string")
-        new_tags = current["tags"] if tags is None else sorted(
-            {tag.strip() for tag in tags if tag.strip()}
-        )
+        new_tags = current["tags"] if tags is None else _normalize_tags(tags)
         new_source = current["source"] if source is None else source
         with self._connect() as connection:
             connection.execute(
