@@ -1,4 +1,4 @@
-"""Minimal orchestration runtime."""
+"""Minimal orchestration runtime with explicit provider boundaries."""
 
 from typing import Sequence
 
@@ -7,7 +7,7 @@ from sovereign.types import Message, ModelResponse
 
 
 class Runtime:
-    """Delegates model generation to an explicitly supplied provider.
+    """Delegates validated messages to an explicitly supplied provider.
 
     The runtime does not imply autonomous operation. A caller invokes
     generate() and remains responsible for credentials, permissions,
@@ -15,12 +15,42 @@ class Runtime:
     """
 
     def __init__(self, provider: ModelProvider, *, model: str) -> None:
-        if not model.strip():
+        if not isinstance(model, str) or not model.strip():
             raise ValueError("model must be a non-empty string")
+        if not callable(getattr(provider, "generate", None)):
+            raise TypeError("provider must implement generate(messages, model=...)")
         self._provider = provider
         self._model = model
 
     def generate(self, messages: Sequence[Message]) -> ModelResponse:
+        """Validate both sides of the provider boundary before returning."""
+        if (not isinstance(messages, Sequence)
+                or isinstance(messages, (str, bytes, bytearray))):
+            raise TypeError("messages must be a sequence of Message objects")
         if not messages:
             raise ValueError("messages must not be empty")
-        return self._provider.generate(messages, model=self._model)
+
+        validated_messages = tuple(messages)
+        for index, message in enumerate(validated_messages):
+            if not isinstance(message, Message):
+                raise TypeError("messages[{}] must be a Message".format(index))
+            if message.role not in ("system", "user", "assistant"):
+                raise ValueError(
+                    "messages[{}].role must be system, user, or assistant".format(index)
+                )
+            if not isinstance(message.content, str) or not message.content.strip():
+                raise ValueError(
+                    "messages[{}].content must be a non-empty string".format(index)
+                )
+
+        response = self._provider.generate(validated_messages, model=self._model)
+        if not isinstance(response, ModelResponse):
+            raise TypeError("provider.generate() must return a ModelResponse")
+
+        for field in ("content", "provider", "model"):
+            value = getattr(response, field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(
+                    "provider response {} must be a non-empty string".format(field)
+                )
+        return response
