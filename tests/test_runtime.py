@@ -77,7 +77,7 @@ def test_runtime_rejects_non_sequence_and_non_message_inputs() -> None:
     with pytest.raises(TypeError, match="sequence of Message"):
         runtime.generate("Hello")
 
-    with pytest.raises(TypeError, match="messages[0] must be a Message"):
+    with pytest.raises(TypeError, match=r"messages\[0\] must be a Message"):
         runtime.generate([{"role": "user", "content": "Hello"}])
 
 
