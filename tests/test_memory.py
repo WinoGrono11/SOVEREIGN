@@ -82,3 +82,64 @@ def test_update_rejects_string_tags_without_changing_record(tmp_path):
         store.update(created["id"], tags="changed")
 
     assert store.get(created["id"])["tags"] == ["original"]
+
+
+def test_import_json_round_trips_into_an_empty_store(tmp_path):
+    source = MemoryStore(tmp_path / "source.sqlite3")
+    original = source.add(
+        "Portable memory snapshot.",
+        tags=["research", "portable"],
+        source="approved-test-note",
+    )
+    snapshot = source.export_json()
+
+    restored = MemoryStore(tmp_path / "restored.sqlite3")
+    assert restored.import_json(snapshot) == 1
+    assert restored.get(original["id"]) == original
+    assert restored.export_json() == snapshot
+
+
+def test_import_json_requires_an_empty_store(tmp_path):
+    source = MemoryStore(tmp_path / "source.sqlite3")
+    source.add("Snapshot record")
+    snapshot = source.export_json()
+
+    target = MemoryStore(tmp_path / "target.sqlite3")
+    existing = target.add("Keep this existing record")
+    with pytest.raises(ValueError, match="empty MemoryStore"):
+        target.import_json(snapshot)
+
+    assert target.get(existing["id"])["content"] == "Keep this existing record"
+    assert len(json.loads(target.export_json())) == 1
+
+
+def test_import_json_validates_all_records_before_writing(tmp_path):
+    source = MemoryStore(tmp_path / "source.sqlite3")
+    source.add("Valid first record")
+    records = json.loads(source.export_json())
+    invalid = dict(records[0])
+    invalid["id"] = "invalid-record"
+    invalid["tags"] = "not-a-list"
+    payload = json.dumps(records + [invalid])
+
+    target = MemoryStore(tmp_path / "target.sqlite3")
+    with pytest.raises(ValueError, match="tags must be a list"):
+        target.import_json(payload)
+
+    assert target.export_json() == "[]"
+
+
+def test_import_json_rejects_duplicate_ids_and_timezone_free_dates(tmp_path):
+    source = MemoryStore(tmp_path / "source.sqlite3")
+    source.add("A record")
+    records = json.loads(source.export_json())
+    duplicate = dict(records[0])
+
+    target = MemoryStore(tmp_path / "target.sqlite3")
+    with pytest.raises(ValueError, match="duplicated"):
+        target.import_json(json.dumps(records + [duplicate]))
+
+    records[0]["created_at"] = "2026-12-01T12:00:00"
+    with pytest.raises(ValueError, match="include a timezone"):
+        target.import_json(json.dumps(records))
+    assert target.export_json() == "[]"
