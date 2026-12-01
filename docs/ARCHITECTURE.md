@@ -31,7 +31,7 @@ Model Provider interface
 The runtime depends on a small interface, not a vendor-specific SDK. Provider adapters translate between that interface and provider APIs.
 
 ### 2. Explicit memory
-Memory is a separate subsystem, not an assumed property of the model. The first local SQLite backend supports explicit add, inspect, substring search, update, deletion and JSON export. The runtime does not write memories automatically. Future work includes retention rules, encryption and a documented import/restore path.
+Memory is a separate subsystem, not an assumed property of the model. The first local SQLite backend supports explicit add, inspect, substring search, update, deletion and JSON export. `import_json()` restores a validated export only into an empty store and performs the inserts in one SQLite transaction. The runtime does not write memories automatically. Future work includes retention rules, encryption and multi-user access control.
 
 ### 3. Permissioned tools
 Tools should declare their capabilities and side effects. Read-only operations should be distinguishable from actions that write, send, purchase, publish or modify external state.
