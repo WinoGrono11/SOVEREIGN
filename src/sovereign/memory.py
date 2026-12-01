@@ -214,6 +214,113 @@ class MemoryStore:
             indent=2,
         )
 
+    def import_json(self, payload: str) -> int:
+        """Restore an export into an empty store after validating every record."""
+        if not isinstance(payload, str):
+            raise TypeError("payload must be JSON text")
+        try:
+            records = json.loads(payload)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("payload must be valid JSON text") from exc
+        if not isinstance(records, list):
+            raise ValueError("memory export must be a list")
+
+        expected_fields = {
+            "id", "content", "tags", "source", "created_at", "updated_at"
+        }
+        prepared = []
+        seen_ids: set[str] = set()
+
+        for index, record in enumerate(records):
+            prefix = "records[{}]".format(index)
+            if not isinstance(record, dict) or set(record) != expected_fields:
+                raise ValueError(
+                    "{} must contain exactly {}".format(
+                        prefix, ", ".join(sorted(expected_fields))
+                    )
+                )
+
+            memory_id = record["id"]
+            if (not isinstance(memory_id, str) or not memory_id.strip()
+                    or memory_id != memory_id.strip()):
+                raise ValueError("{}.id must be a non-empty trimmed string".format(prefix))
+            if memory_id in seen_ids:
+                raise ValueError("{}.id is duplicated".format(prefix))
+            seen_ids.add(memory_id)
+
+            content = record["content"]
+            if (not isinstance(content, str) or not content.strip()
+                    or content != content.strip()):
+                raise ValueError(
+                    "{}.content must be a non-empty trimmed string".format(prefix)
+                )
+
+            tags = record["tags"]
+            if not isinstance(tags, list):
+                raise ValueError("{}.tags must be a list of strings".format(prefix))
+            try:
+                normalized_tags = _normalize_tags(tags)
+            except TypeError as exc:
+                raise ValueError("{}.tags must contain only strings".format(prefix)) from exc
+            if normalized_tags != tags:
+                raise ValueError(
+                    "{}.tags must already be normalized".format(prefix)
+                )
+
+            source = record["source"]
+            if source is not None and not isinstance(source, str):
+                raise ValueError("{}.source must be text or null".format(prefix))
+
+            parsed_times = []
+            for field in ("created_at", "updated_at"):
+                value = record[field]
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError("{}.{} must be a timestamp string".format(prefix, field))
+                try:
+                    parsed = datetime.fromisoformat(value)
+                except ValueError as exc:
+                    raise ValueError(
+                        "{}.{} must be a valid ISO-8601 timestamp".format(prefix, field)
+                    ) from exc
+                if parsed.tzinfo is None or parsed.utcoffset() is None:
+                    raise ValueError(
+                        "{}.{} must include a timezone".format(prefix, field)
+                    )
+                parsed_times.append(parsed)
+
+            if parsed_times[1] < parsed_times[0]:
+                raise ValueError(
+                    "{}.updated_at must not precede created_at".format(prefix)
+                )
+
+            prepared.append(
+                (
+                    memory_id,
+                    content,
+                    json.dumps(normalized_tags, ensure_ascii=False),
+                    source,
+                    record["created_at"],
+                    record["updated_at"],
+                )
+            )
+
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            existing = connection.execute(
+                "SELECT COUNT(*) FROM memories"
+            ).fetchone()[0]
+            if existing:
+                raise ValueError("import requires an empty MemoryStore")
+            connection.executemany(
+                """
+                INSERT INTO memories
+                    (id, content, tags_json, source, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                prepared,
+            )
+        return len(prepared)
+
     @staticmethod
     def _to_dict(row: sqlite3.Row) -> dict[str, Any]:
         return {
