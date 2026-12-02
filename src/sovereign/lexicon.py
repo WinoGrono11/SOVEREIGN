@@ -135,5 +135,5 @@ def load_lexicon_fixture(path: str | Path) -> dict[str, Any]:
 
     errors = validate_lexicon_fixture(payload)
     if errors:
-        raise ValueError("Invalid lexicon fixture:\\n- " + "\\n- ".join(errors))
+        raise ValueError("Invalid lexicon fixture:\n- " + "\n- ".join(errors))
     return payload
