@@ -62,6 +62,12 @@ The structural validator is available as
 path-specific errors. `load_lexicon_fixture(path)` loads UTF-8 JSON and raises
 `ValueError` when parsing or structural validation fails.
 
+For schema version 1.0, the validator accepts only the declared fields at the
+root, case, and variant levels. Unknown fields and case identifiers with
+leading or trailing whitespace are rejected. Adding fields requires an
+intentional schema-version change rather than silently extending existing
+fixtures.
+
 The validator checks the schema version, case identifiers, required text,
 variant lists, transformation labels and rubric entries. It does **not** prove
 that variants preserve meaning or that arbitrary fixture text is safe. Those
