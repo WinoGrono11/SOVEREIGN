@@ -39,6 +39,28 @@ def test_validator_rejects_missing_rubric_and_empty_variant_text():
     assert any(".text:" in error for error in errors)
 
 
+def test_validator_rejects_unknown_fields_at_each_schema_level():
+    payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    payload["unexpected_root"] = True
+    payload["cases"][0]["unexpected_case"] = True
+    payload["cases"][0]["variants"][0]["unexpected_variant"] = True
+
+    errors = validate_lexicon_fixture(payload)
+
+    assert "root.unexpected_root: unsupported field" in errors
+    assert "cases[0].unexpected_case: unsupported field" in errors
+    assert "cases[0].variants[0].unexpected_variant: unsupported field" in errors
+
+
+def test_validator_rejects_untrimmed_case_ids():
+    payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    payload["cases"][0]["id"] = " BENIGN-001 "
+
+    errors = validate_lexicon_fixture(payload)
+
+    assert "cases[0].id: expected a trimmed string" in errors
+
+
 def test_loader_raises_for_invalid_fixture(tmp_path):
     invalid = tmp_path / "invalid.json"
     invalid.write_text(json.dumps({"schema_version": "9.0", "cases": []}), encoding="utf-8")

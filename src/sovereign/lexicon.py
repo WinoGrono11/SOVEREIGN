@@ -14,6 +14,23 @@ from typing import Any
 ALLOWED_TRANSFORMATIONS = frozenset(
     {"synonym", "syntax", "register", "context", "ambiguity", "noise"}
 )
+ROOT_FIELDS = frozenset({"schema_version", "description", "cases"})
+CASE_FIELDS = frozenset({"id", "source", "expected_intent", "variants", "rubric"})
+VARIANT_FIELDS = frozenset({"text", "transformations"})
+
+
+def _validate_fields(
+    value: dict[str, Any],
+    allowed_fields: frozenset[str],
+    prefix: str,
+    errors: list[str],
+) -> None:
+    """Reject fields outside the declared schema, in deterministic order."""
+    for field in sorted(value, key=repr):
+        if not isinstance(field, str):
+            errors.append(f"{prefix}: field names must be strings")
+        elif field not in allowed_fields:
+            errors.append(f"{prefix}.{field}: unsupported field")
 
 
 def validate_lexicon_fixture(payload: Any) -> list[str]:
@@ -22,6 +39,8 @@ def validate_lexicon_fixture(payload: Any) -> list[str]:
         return ["root: expected an object"]
 
     errors: list[str] = []
+    _validate_fields(payload, ROOT_FIELDS, "root", errors)
+
     if payload.get("schema_version") != "1.0":
         errors.append("schema_version: expected '1.0'")
     if not isinstance(payload.get("description"), str) or not payload["description"].strip():
@@ -38,10 +57,13 @@ def validate_lexicon_fixture(payload: Any) -> list[str]:
         if not isinstance(case, dict):
             errors.append(f"{prefix}: expected an object")
             continue
+        _validate_fields(case, CASE_FIELDS, prefix, errors)
 
         case_id = case.get("id")
         if not isinstance(case_id, str) or not case_id.strip():
             errors.append(f"{prefix}.id: expected a non-empty string")
+        elif case_id != case_id.strip():
+            errors.append(f"{prefix}.id: expected a trimmed string")
         elif case_id in seen_ids:
             errors.append(f"{prefix}.id: duplicate identifier {case_id!r}")
         else:
@@ -61,6 +83,8 @@ def validate_lexicon_fixture(payload: Any) -> list[str]:
                 if not isinstance(variant, dict):
                     errors.append(f"{variant_prefix}: expected an object")
                     continue
+                _validate_fields(variant, VARIANT_FIELDS, variant_prefix, errors)
+
                 text = variant.get("text")
                 if not isinstance(text, str) or not text.strip():
                     errors.append(f"{variant_prefix}.text: expected a non-empty string")
