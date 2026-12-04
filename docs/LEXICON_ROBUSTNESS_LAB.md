@@ -51,6 +51,7 @@ If testing reveals a reproducible weakness in a third-party system, document the
 
 - [x] Establish a small benign paraphrase set.
 - [x] Add a deterministic validator for fixture structure.
+- [x] Add an offline run-plan builder for stable case/variant expansion.
 - [ ] Add a runner adapter only after provider configuration and test isolation are documented.
 - [x] Keep raw prompts, model outputs, and annotations explicitly opt-in; do not silently store user conversations.
 
@@ -74,3 +75,21 @@ that variants preserve meaning or that arbitrary fixture text is safe. Those
 remain human-review responsibilities. The seed fixture contains benign,
 non-operational examples only. No provider calls, prompt transformations or
 security-evasion behavior are part of this module.
+
+
+## Deterministic offline run planning
+
+The function `sovereign.lexicon_runner.build_lexicon_run_plan(payload)` expands
+a validated fixture into an immutable `LexiconRunPlan`. Each source/variant pair
+receives a stable ID in fixture order, with the expected intent, transformation
+labels, and rubric attached.
+
+The plan includes a SHA-256 fingerprint of canonical JSON. Reordering object
+keys does not change the fingerprint; changing fixture content does. The
+builder rejects structurally invalid input and does not mutate the payload.
+
+This is a planning boundary, not a model runner: it makes no provider calls,
+performs no prompt transformations or scoring, writes no files, and accesses
+no network. The current seed fixture expands to four cases and eight variants.
+Only human-reviewed benign fixtures should be used. Semantic equivalence and
+content suitability remain human-review responsibilities.
