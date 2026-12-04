@@ -58,7 +58,7 @@ def build_lexicon_run_plan(payload: Any) -> LexiconRunPlan:
     """
     errors = validate_lexicon_fixture(payload)
     if errors:
-        raise ValueError("Invalid lexicon fixture:\\n- " + "\\n- ".join(errors))
+        raise ValueError("Invalid lexicon fixture:\n- " + "\n- ".join(errors))
 
     canonical = json.dumps(
         payload,
