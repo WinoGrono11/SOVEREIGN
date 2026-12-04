@@ -59,9 +59,9 @@ If testing reveals a reproducible weakness in a third-party system, document the
 ## Fixture validator
 
 The structural validator is available as
-sovereign.lexicon.validate_lexicon_fixture(payload); it returns a list of
-path-specific errors. load_lexicon_fixture(path) loads UTF-8 JSON and raises
-ValueError when parsing or structural validation fails.
+`sovereign.lexicon.validate_lexicon_fixture(payload)`; it returns a list of
+path-specific errors. `load_lexicon_fixture(path)` loads UTF-8 JSON and raises
+`ValueError` when parsing or structural validation fails.
 
 For schema version 1.0, the validator accepts only the declared fields at the
 root, case, and variant levels. Unknown fields and case identifiers with
@@ -70,7 +70,7 @@ intentional schema-version change rather than silently extending existing
 fixtures.
 
 The validator checks the schema version, case identifiers, required text,
-variant lists, transformation labels and rubric entries. It does not prove
+variant lists, transformation labels and rubric entries. It does **not** prove
 that variants preserve meaning or that arbitrary fixture text is safe. Those
 remain human-review responsibilities. The seed fixture contains benign,
 non-operational examples only. No provider calls, prompt transformations or
@@ -79,8 +79,8 @@ security-evasion behavior are part of this module.
 
 ## Deterministic offline run planning
 
-The function sovereign.lexicon_runner.build_lexicon_run_plan(payload) expands
-a validated fixture into an immutable LexiconRunPlan. Each source/variant pair
+The function `sovereign.lexicon_runner.build_lexicon_run_plan(payload)` expands
+a validated fixture into an immutable `LexiconRunPlan`. Each source/variant pair
 receives a stable ID in fixture order, with the expected intent, transformation
 labels, and rubric attached.
 
