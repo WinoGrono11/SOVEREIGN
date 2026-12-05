@@ -52,6 +52,7 @@ If testing reveals a reproducible weakness in a third-party system, document the
 - [x] Establish a small benign paraphrase set.
 - [x] Add a deterministic validator for fixture structure.
 - [x] Add an offline run-plan builder for stable case/variant expansion.
+- [x] Add a deterministic report aggregator for explicitly supplied annotations.
 - [ ] Add a runner adapter only after provider configuration and test isolation are documented.
 - [x] Keep raw prompts, model outputs, and annotations explicitly opt-in; do not silently store user conversations.
 
@@ -93,3 +94,26 @@ performs no prompt transformations or scoring, writes no files, and accesses
 no network. The current seed fixture expands to four cases and eight variants.
 Only human-reviewed benign fixtures should be used. Semantic equivalence and
 content suitability remain human-review responsibilities.
+
+
+## Deterministic observation summaries
+
+`sovereign.lexicon_results.summarize_lexicon_observations(plan, observations)`
+accepts one annotation for every planned variant and returns immutable,
+count-based summaries tied to the plan's fixture SHA-256 fingerprint.
+
+Each observation contains only a variant ID, an observed intent label, a
+manually or externally supplied rubric-pass flag, and an optional
+clarification-request flag. Raw model responses are not part of this schema.
+The function rejects missing, duplicate, or unknown variant IDs, untrimmed
+labels, non-boolean flags, and inconsistent expected-intent labels within a
+case. Observation input order does not affect the report; case and variant
+ordering follows the plan.
+
+The report exposes expected-intent match rate, within-case majority intent
+consistency, rubric-pass rate, and clarification rate, both overall and per
+case. Rates are derived from explicit counts. They are descriptive metrics,
+not proof of semantic equivalence or safety. This module does not call a
+provider, inspect responses, judge rubric criteria, persist data, or access
+the network. Human review remains responsible for annotation quality and
+fixture suitability. Only benign, non-operational fixtures belong in this lab.
