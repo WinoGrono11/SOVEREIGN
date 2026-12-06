@@ -143,3 +143,16 @@ def test_import_json_rejects_duplicate_ids_and_timezone_free_dates(tmp_path):
     with pytest.raises(ValueError, match="include a timezone"):
         target.import_json(json.dumps(records))
     assert target.export_json() == "[]"
+
+@pytest.mark.parametrize("invalid_content", [42, b"not text", "   "])
+def test_update_rejects_invalid_content_without_changing_record(
+    tmp_path, invalid_content
+):
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    created = store.add("Original note", tags=["original"])
+    before = store.get(created["id"])
+
+    with pytest.raises(ValueError, match="content must be a non-empty string"):
+        store.update(created["id"], content=invalid_content)
+
+    assert store.get(created["id"]) == before
