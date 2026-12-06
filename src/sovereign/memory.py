@@ -172,9 +172,12 @@ class MemoryStore:
         current = self.get(memory_id)
         if current is None:
             return None
-        new_content = current["content"] if content is None else content.strip()
-        if not new_content:
-            raise ValueError("content must be a non-empty string")
+        if content is None:
+            new_content = current["content"]
+        else:
+            if not isinstance(content, str) or not content.strip():
+                raise ValueError("content must be a non-empty string")
+            new_content = content.strip()
         new_tags = current["tags"] if tags is None else _normalize_tags(tags)
         new_source = current["source"] if source is None else source
         with self._connect() as connection:
