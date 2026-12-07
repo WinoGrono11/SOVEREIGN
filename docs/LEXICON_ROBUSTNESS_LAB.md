@@ -53,7 +53,8 @@ If testing reveals a reproducible weakness in a third-party system, document the
 - [x] Add a deterministic validator for fixture structure.
 - [x] Add an offline run-plan builder for stable case/variant expansion.
 - [x] Add a deterministic report aggregator for explicitly supplied annotations.
-- [ ] Add a runner adapter only after provider configuration and test isolation are documented.
+- [x] Add a sequential, explicitly injected evaluator contract tested with a local fake.
+- [ ] Add a provider adapter only after provider configuration, privacy, and test isolation are documented.
 - [x] Keep raw prompts, model outputs, and annotations explicitly opt-in; do not silently store user conversations.
 
 
@@ -117,3 +118,25 @@ not proof of semantic equivalence or safety. This module does not call a
 provider, inspect responses, judge rubric criteria, persist data, or access
 the network. Human review remains responsible for annotation quality and
 fixture suitability. Only benign, non-operational fixtures belong in this lab.
+
+
+## Explicit evaluator boundary
+
+`sovereign.lexicon_execution.execute_lexicon_plan(plan, evaluator)` accepts
+an immutable run plan and a caller-supplied callable implementing the
+`LexiconEvaluator` protocol. The callable receives one `LexiconRunItem` at a
+time, in plan order, and must return a `LexiconObservation` for that same
+variant ID.
+
+Execution is sequential and invokes the evaluator exactly once per item.
+Exceptions propagate immediately; the executor does not retry, persist
+observations, import provider adapters, read credentials, or perform network
+I/O. It validates plan identifiers before invoking the evaluator and checks
+each returned annotation before moving to the next item.
+
+The executor cannot guarantee that an arbitrary injected callable is
+side-effect-free or offline. Controlled lab use should supply a reviewed local
+evaluator and human-reviewed benign fixtures. The tests use only a deterministic
+fake evaluator; no live model is connected. A future provider adapter remains
+a separate decision requiring documented configuration, privacy, and test
+isolation.
