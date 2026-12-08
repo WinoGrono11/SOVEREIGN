@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from typing import Protocol
 
+from sovereign.lexicon import ALLOWED_TRANSFORMATIONS
 from sovereign.lexicon_results import (
     LexiconObservation,
     LexiconRunSummary,
@@ -46,6 +47,10 @@ def execute_lexicon_plan(
         raise TypeError("plan must be a LexiconRunPlan")
     if not callable(evaluator):
         raise TypeError("evaluator must be callable")
+    if plan.schema_version != "1.0":
+        raise ValueError("plan.schema_version must be '1.0'")
+    if not isinstance(plan.description, str) or not plan.description.strip():
+        raise ValueError("plan.description must be a non-empty string")
     if not isinstance(plan.fixture_sha256, str) or not re.fullmatch(
         r"[0-9a-f]{64}", plan.fixture_sha256
     ):
@@ -65,7 +70,51 @@ def execute_lexicon_plan(
                 or not value.strip()
                 or value != value.strip()
             ):
-                raise ValueError("plan item {} must be a non-empty trimmed string".format(field))
+                raise ValueError(
+                    "plan item {} must be a non-empty trimmed string".format(field)
+                )
+        if type(item.variant_index) is not int:
+            raise TypeError("plan item variant_index must be an integer")
+        if item.variant_index < 1:
+            raise ValueError("plan item variant_index must be positive")
+        expected_variant_id = "{} / variant-{:03d}".format(
+            item.case_id, item.variant_index
+        ).replace(" / ", "/")
+        if item.variant_id != expected_variant_id:
+            raise ValueError(
+                "plan item variant_id must match case_id and variant_index"
+            )
+        for field in ("source_text", "variant_text"):
+            value = getattr(item, field)
+            if not isinstance(value, str):
+                raise TypeError("plan item {} must be a string".format(field))
+            if not value.strip():
+                raise ValueError(
+                    "plan item {} must be a non-empty string".format(field)
+                )
+        if not isinstance(item.transformations, tuple):
+            raise TypeError("plan item transformations must be a tuple")
+        if not item.transformations:
+            raise ValueError("plan item transformations must be a non-empty tuple")
+        for transformation in item.transformations:
+            if not isinstance(transformation, str):
+                raise TypeError("plan item transformations must contain strings")
+            if transformation not in ALLOWED_TRANSFORMATIONS:
+                raise ValueError(
+                    "plan item contains unsupported transformation {!r}".format(
+                        transformation
+                    )
+                )
+        if not isinstance(item.rubric, tuple):
+            raise TypeError("plan item rubric must be a tuple")
+        if not item.rubric:
+            raise ValueError("plan item rubric must be a non-empty tuple")
+        for criterion in item.rubric:
+            if not isinstance(criterion, str):
+                raise TypeError("plan item rubric entries must be strings")
+            if not criterion.strip():
+                raise ValueError("plan item rubric entries must be non-empty strings")
+
         if item.variant_id in seen_ids:
             raise ValueError("plan contains duplicate variant_id {!r}".format(item.variant_id))
         seen_ids.add(item.variant_id)
