@@ -77,9 +77,9 @@ def execute_lexicon_plan(
             raise TypeError("plan item variant_index must be an integer")
         if item.variant_index < 1:
             raise ValueError("plan item variant_index must be positive")
-        expected_variant_id = "{} / variant-{:03d}".format(
+        expected_variant_id = "{}/variant-{:03d}".format(
             item.case_id, item.variant_index
-        ).replace(" / ", "/")
+        )
         if item.variant_id != expected_variant_id:
             raise ValueError(
                 "plan item variant_id must match case_id and variant_index"
