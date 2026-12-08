@@ -131,7 +131,10 @@ variant ID.
 Execution is sequential and invokes the evaluator exactly once per item.
 Exceptions propagate immediately; the executor does not retry, persist
 observations, import provider adapters, read credentials, or perform network
-I/O. It validates plan identifiers before invoking the evaluator and checks
+I/O. Before invoking the evaluator, it validates the schema version, plan
+metadata, canonical variant IDs, positive integer indices, non-empty source
+and variant text, allowed transformation labels, and non-empty rubric entries.
+A malformed plan is rejected before the first evaluator call. It also checks
 each returned annotation before moving to the next item.
 
 The executor cannot guarantee that an arbitrary injected callable is

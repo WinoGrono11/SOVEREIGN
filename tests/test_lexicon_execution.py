@@ -1,3 +1,4 @@
+from dataclasses import replace
 import json
 from pathlib import Path
 
@@ -109,6 +110,73 @@ def test_executor_rejects_malformed_plan_before_calling_evaluator():
         return LexiconObservation(item.variant_id, item.expected_intent, True)
 
     with pytest.raises(ValueError, match="duplicate variant_id"):
+        execute_lexicon_plan(malformed, evaluator)
+
+    assert calls == []
+
+
+@pytest.mark.parametrize(
+    "changes, error_type, message",
+    [
+        ({"variant_index": True}, TypeError, "variant_index must be an integer"),
+        ({"variant_index": 0}, ValueError, "variant_index must be positive"),
+        ({"variant_id": "unexpected"}, ValueError, "variant_id must match"),
+        ({"source_text": ""}, ValueError, "source_text must be a non-empty string"),
+        ({"variant_text": None}, TypeError, "variant_text must be a string"),
+        (
+            {"transformations": ("synonym", 7)},
+            TypeError,
+            "transformations must contain strings",
+        ),
+        (
+            {"transformations": ("unlisted-label",)},
+            ValueError,
+            "unsupported transformation",
+        ),
+        ({"rubric": ()}, ValueError, "rubric must be a non-empty tuple"),
+        (
+            {"rubric": ("",)},
+            ValueError,
+            "rubric entries must be non-empty strings",
+        ),
+        (
+            {"rubric": ("clear", 7)},
+            TypeError,
+            "rubric entries must be strings",
+        ),
+    ],
+)
+def test_executor_rejects_malformed_item_before_calling_evaluator(
+    changes, error_type, message
+):
+    plan = _plan()
+    malformed_item = replace(plan.items[0], **changes)
+    malformed_plan = replace(
+        plan,
+        items=(malformed_item,) + plan.items[1:],
+    )
+    calls = []
+
+    def evaluator(item):
+        calls.append(item.variant_id)
+        return LexiconObservation(item.variant_id, item.expected_intent, True)
+
+    with pytest.raises(error_type, match=message):
+        execute_lexicon_plan(malformed_plan, evaluator)
+
+    assert calls == []
+
+
+def test_executor_rejects_unsupported_schema_before_calling_evaluator():
+    plan = _plan()
+    malformed = replace(plan, schema_version="2.0")
+    calls = []
+
+    def evaluator(item):
+        calls.append(item.variant_id)
+        return LexiconObservation(item.variant_id, item.expected_intent, True)
+
+    with pytest.raises(ValueError, match="schema_version must be '1.0'"):
         execute_lexicon_plan(malformed, evaluator)
 
     assert calls == []
