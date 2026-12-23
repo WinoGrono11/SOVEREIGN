@@ -51,6 +51,14 @@ it closes automatically on exit. Closing is idempotent; later operations on a
 closed store raise `RuntimeError`. This mode is ephemeral and is not a substitute
 for a persistent database file or an export.
 
+## Search input validation
+
+`MemoryStore.search()` requires a string query and a positive integer limit.
+Boolean values are rejected as limits even though Python treats `bool` as a
+subclass of `int`. A whitespace-only string query returns an empty result list.
+Invalid argument types raise `TypeError`; a zero or negative integer limit
+raises `ValueError`.
+
 ## Tag validation
 
 Tags must be supplied as an iterable of strings. A single string or bytes
