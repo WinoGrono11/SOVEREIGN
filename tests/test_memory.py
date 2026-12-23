@@ -157,3 +157,27 @@ def test_update_rejects_invalid_content_without_changing_record(
         store.update(created["id"], content=invalid_content)
 
     assert store.get(created["id"]) == before
+
+@pytest.mark.parametrize("invalid_query", [None, 42, b"portable"])
+def test_search_rejects_non_string_query(tmp_path, invalid_query):
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+
+    with pytest.raises(TypeError, match="query must be a string"):
+        store.search(invalid_query)
+
+
+@pytest.mark.parametrize("invalid_limit", [None, "2", 1.5, True])
+def test_search_rejects_non_integer_limit(tmp_path, invalid_limit):
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+
+    with pytest.raises(TypeError, match="limit must be an integer"):
+        store.search("memory", limit=invalid_limit)
+
+
+@pytest.mark.parametrize("invalid_limit", [0, -1])
+def test_search_rejects_non_positive_limit(tmp_path, invalid_limit):
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+
+    with pytest.raises(ValueError, match="limit must be at least 1"):
+        store.search("memory", limit=invalid_limit)
+
