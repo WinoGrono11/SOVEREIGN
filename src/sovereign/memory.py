@@ -142,6 +142,10 @@ class MemoryStore:
 
     def search(self, query: str, *, limit: int = 20) -> list[dict[str, Any]]:
         """Case-insensitive substring search; no embedding service required."""
+        if not isinstance(query, str):
+            raise TypeError("query must be a string")
+        if isinstance(limit, bool) or not isinstance(limit, int):
+            raise TypeError("limit must be an integer")
         if limit < 1:
             raise ValueError("limit must be at least 1")
         term = query.strip()
