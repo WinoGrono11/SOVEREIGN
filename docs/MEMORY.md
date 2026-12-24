@@ -65,3 +65,11 @@ Tags must be supplied as an iterable of strings. A single string or bytes
 object is rejected instead of being split into individual characters; non-string
 items are rejected. Blank tags are ignored, whitespace is trimmed, and
 duplicates are removed and sorted for stable storage.
+
+
+## Source validation
+
+The optional `source` field must be either a string or `None` when adding
+a record. During update, `None` means that the existing source is retained;
+a supplied value must be a string. Invalid values raise `TypeError` before
+a write occurs, so an existing record remains unchanged.
