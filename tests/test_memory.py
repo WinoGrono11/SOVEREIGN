@@ -181,3 +181,27 @@ def test_search_rejects_non_positive_limit(tmp_path, invalid_limit):
     with pytest.raises(ValueError, match="limit must be at least 1"):
         store.search("memory", limit=invalid_limit)
 
+
+
+@pytest.mark.parametrize("invalid_source", [42, True, b"not text"])
+def test_add_rejects_non_string_source(tmp_path, invalid_source):
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+
+    with pytest.raises(TypeError, match="source must be a string or None"):
+        store.add("A note", source=invalid_source)
+
+    assert store.export_json() == "[]"
+
+
+@pytest.mark.parametrize("invalid_source", [42, True, b"not text"])
+def test_update_rejects_non_string_source_without_changing_record(
+    tmp_path, invalid_source
+):
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    created = store.add("Original note", source="approved-test-note")
+    before = store.get(created["id"])
+
+    with pytest.raises(TypeError, match="source must be a string or None"):
+        store.update(created["id"], source=invalid_source)
+
+    assert store.get(created["id"]) == before

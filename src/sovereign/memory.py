@@ -113,6 +113,8 @@ class MemoryStore:
         """Store one memory. This explicit call is the only write-on-create path."""
         if not isinstance(content, str) or not content.strip():
             raise ValueError("content must be a non-empty string")
+        if source is not None and not isinstance(source, str):
+            raise TypeError("source must be a string or None")
         normalized_tags = _normalize_tags(tags)
         memory_id = str(uuid.uuid4())
         timestamp = _now()
@@ -183,6 +185,8 @@ class MemoryStore:
                 raise ValueError("content must be a non-empty string")
             new_content = content.strip()
         new_tags = current["tags"] if tags is None else _normalize_tags(tags)
+        if source is not None and not isinstance(source, str):
+            raise TypeError("source must be a string or None")
         new_source = current["source"] if source is None else source
         with self._connect() as connection:
             connection.execute(
