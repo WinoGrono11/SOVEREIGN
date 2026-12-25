@@ -1,6 +1,7 @@
 # Initial architecture
 
 ## Central distinction
+
 A hosted model and the software environment that calls it are different things.
 
 SOVEREIGN can make the surrounding environment portable and inspectable. It cannot thereby acquire or relocate a provider's model weights, internal activations, hidden instructions, private training data, or service-side state.
