@@ -35,7 +35,7 @@ restored.import_json(snapshot)
 
 ## Current limitations
 
-Search is case-insensitive substring matching, not semantic retrieval. `import_json()` restores an `export_json()` snapshot only into an empty store; it validates the complete record set before writing and inserts it in one SQLite transaction. There is no encryption, multi-user access control, retention scheduler, or automatic relevance ranking yet. The database file should be protected using normal operating-system permissions, and secrets should not be stored in it.
+Search uses Unicode-aware, case-insensitive substring matching via Python casefold(), including in content and individual tags. It scans records in updated-time order and applies the result limit after matching; it is not semantic retrieval. `import_json()` restores an `export_json()` snapshot only into an empty store; it validates the complete record set before writing and inserts it in one SQLite transaction. There is no encryption, multi-user access control, retention scheduler, or automatic relevance ranking yet. The database file should be protected using normal operating-system permissions, and secrets should not be stored in it.
 
 ## Design decision
 
