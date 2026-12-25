@@ -14,6 +14,24 @@ def test_add_get_and_search_memory(tmp_path):
     assert store.search("RESEARCH")[0]["id"] == created["id"]
 
 
+def test_search_matches_polish_unicode_case(tmp_path):
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    created = store.add(
+        "Pamięć lokalna pozostaje pod kontrolą użytkownika.",
+        tags=["Żółty-notatnik"],
+    )
+
+    assert store.search("PAMIĘĆ")[0]["id"] == created["id"]
+    assert store.search("żółty")[0]["id"] == created["id"]
+
+
+def test_search_uses_full_unicode_casefold(tmp_path):
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    created = store.add("Die Straße bleibt offen.")
+
+    assert store.search("STRASSE")[0]["id"] == created["id"]
+
+
 def test_update_and_delete_memory(tmp_path):
     store = MemoryStore(tmp_path / "memory.sqlite3")
     item = store.add("Initial note")
@@ -50,7 +68,6 @@ def test_in_memory_store_persists_across_operations():
     assert store.search("ephemeral")[0]["id"] == created["id"]
 
     store.close()
-
 
 
 def test_context_manager_closes_store_and_close_is_idempotent():
@@ -158,6 +175,7 @@ def test_update_rejects_invalid_content_without_changing_record(
 
     assert store.get(created["id"]) == before
 
+
 @pytest.mark.parametrize("invalid_query", [None, 42, b"portable"])
 def test_search_rejects_non_string_query(tmp_path, invalid_query):
     store = MemoryStore(tmp_path / "memory.sqlite3")
@@ -180,7 +198,6 @@ def test_search_rejects_non_positive_limit(tmp_path, invalid_limit):
 
     with pytest.raises(ValueError, match="limit must be at least 1"):
         store.search("memory", limit=invalid_limit)
-
 
 
 @pytest.mark.parametrize("invalid_source", [42, True, b"not text"])
