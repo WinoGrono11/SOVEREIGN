@@ -36,6 +36,15 @@ class InvalidResponseProvider:
         return self.response
 
 
+class UnnamedProvider:
+    def generate(self, messages: Sequence[Message], *, model: str) -> ModelResponse:
+        return ModelResponse(
+            content="response",
+            provider="unnamed",
+            model=model,
+        )
+
+
 def test_runtime_delegates_to_provider() -> None:
     provider = FakeProvider()
     runtime = Runtime(provider, model="test-model")
@@ -69,6 +78,11 @@ def test_runtime_rejects_non_string_model_name() -> None:
 def test_runtime_rejects_provider_without_generate() -> None:
     with pytest.raises(TypeError, match="provider must implement generate"):
         Runtime(object(), model="test-model")
+
+
+def test_runtime_rejects_provider_without_name() -> None:
+    with pytest.raises(TypeError, match="provider must expose a non-empty string name"):
+        Runtime(UnnamedProvider(), model="test-model")
 
 
 def test_runtime_rejects_non_sequence_and_non_message_inputs() -> None:
@@ -110,4 +124,23 @@ def test_runtime_rejects_incomplete_model_response() -> None:
     )
 
     with pytest.raises(ValueError, match="response content must be a non-empty string"):
+        runtime.generate([Message(role="user", content="Hello")])
+
+
+def test_runtime_rejects_mismatched_provider_identity() -> None:
+    runtime = Runtime(
+        InvalidResponseProvider(
+            ModelResponse(
+                content="deterministic response",
+                provider="different-provider",
+                model="test-model",
+            )
+        ),
+        model="test-model",
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="response provider must match configured provider name",
+    ):
         runtime.generate([Message(role="user", content="Hello")])

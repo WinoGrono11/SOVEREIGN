@@ -62,6 +62,7 @@ Changing the provider changes the model implementation. Conversation history and
 ## Current implementation snapshot
 
 - The provider-neutral runtime delegates one explicit generation request to a supplied provider.
+- Runtime construction requires a non-empty provider identifier, and each response must report the same provider identifier. The reported model name remains provider-supplied so aliases and canonical names can be represented.
 - The SQLite memory store is independent of the runtime and writes only when a caller invokes its API.
 - The Lexicon Robustness Lab has a benign seed fixture and a deterministic structural validator. Semantic equivalence and content-safety review remain human responsibilities.
 - Tool registration, permission enforcement and audit-event integration are still future milestones; their absence should not be inferred as implemented from the architecture diagram.

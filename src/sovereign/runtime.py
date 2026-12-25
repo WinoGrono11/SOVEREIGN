@@ -19,7 +19,11 @@ class Runtime:
             raise ValueError("model must be a non-empty string")
         if not callable(getattr(provider, "generate", None)):
             raise TypeError("provider must implement generate(messages, model=...)")
+        provider_name = getattr(provider, "name", None)
+        if not isinstance(provider_name, str) or not provider_name.strip():
+            raise TypeError("provider must expose a non-empty string name")
         self._provider = provider
+        self._provider_name = provider_name
         self._model = model
 
     def generate(self, messages: Sequence[Message]) -> ModelResponse:
@@ -53,4 +57,8 @@ class Runtime:
                 raise ValueError(
                     "provider response {} must be a non-empty string".format(field)
                 )
+        if response.provider != self._provider_name:
+            raise ValueError(
+                "provider response provider must match configured provider name"
+            )
         return response
