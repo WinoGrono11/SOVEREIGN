@@ -143,7 +143,7 @@ class MemoryStore:
         return self._to_dict(row) if row else None
 
     def search(self, query: str, *, limit: int = 20) -> list[dict[str, Any]]:
-        """Case-insensitive substring search; no embedding service required."""
+        """Search content and tags using Unicode-aware case-insensitive matching."""
         if not isinstance(query, str):
             raise TypeError("query must be a string")
         if isinstance(limit, bool) or not isinstance(limit, int):
@@ -153,18 +153,27 @@ class MemoryStore:
         term = query.strip()
         if not term:
             return []
+
+        # SQLite's built-in lower() is ASCII-only unless built with ICU. Apply
+        # Python casefold() instead so Polish and other Unicode text match too.
+        folded_term = term.casefold()
         with self._connect() as connection:
             rows = connection.execute(
-                """
-                SELECT * FROM memories
-                WHERE instr(lower(content), lower(?)) > 0
-                   OR instr(lower(tags_json), lower(?)) > 0
-                ORDER BY updated_at DESC
-                LIMIT ?
-                """,
-                (term, term, limit),
+                "SELECT * FROM memories ORDER BY updated_at DESC"
             ).fetchall()
-        return [self._to_dict(row) for row in rows]
+
+        matches = []
+        for row in rows:
+            record = self._to_dict(row)
+            content_match = folded_term in record["content"].casefold()
+            tags_match = any(
+                folded_term in tag.casefold() for tag in record["tags"]
+            )
+            if content_match or tags_match:
+                matches.append(record)
+                if len(matches) == limit:
+                    break
+        return matches
 
     def update(
         self,
