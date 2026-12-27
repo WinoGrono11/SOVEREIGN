@@ -54,7 +54,8 @@ If testing reveals a reproducible weakness in a third-party system, document the
 - [x] Add an offline run-plan builder for stable case/variant expansion.
 - [x] Add a deterministic report aggregator for explicitly supplied annotations.
 - [x] Add a sequential, explicitly injected evaluator contract tested with a local fake.
-- [ ] Add a provider adapter only after provider configuration, privacy, and test isolation are documented.\n- [x] Add a privacy-minimal manifest for explicitly recorded runs.
+- [ ] Add a provider adapter only after provider configuration, privacy, and test isolation are documented.
+- [x] Add a privacy-minimal manifest for explicitly recorded runs.
 - [x] Keep raw prompts, model outputs, and annotations explicitly opt-in; do not silently store user conversations.
 
 
