@@ -103,9 +103,9 @@ def build_lexicon_run_manifest(
             raise ValueError("plan item variant_index must be positive")
         expected_id = "{}/variant-{:03d}".format(case_id, item.variant_index)
         if variant_id != expected_id:
-            raise ValueError("plan item variant_id must match case_id and variant_index")
+            raise ValueError(\n                "plan item variant_id must match case_id and variant_index"\n            )
         if variant_id in variant_ids:
-            raise ValueError("plan contains duplicate variant_id {!r}".format(variant_id))
+            raise ValueError(\n                "plan contains duplicate variant_id {!r}".format(variant_id)\n            )
         variant_ids.add(variant_id)
         case_ids.add(case_id)
 
