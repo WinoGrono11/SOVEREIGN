@@ -55,6 +55,7 @@ If testing reveals a reproducible weakness in a third-party system, document the
 - [x] Add a deterministic report aggregator for explicitly supplied annotations.
 - [x] Add a sequential, explicitly injected evaluator contract tested with a local fake.
 - [ ] Add a provider adapter only after provider configuration, privacy, and test isolation are documented.
+- [x] Add a privacy-minimal manifest for explicitly recorded runs.
 - [x] Keep raw prompts, model outputs, and annotations explicitly opt-in; do not silently store user conversations.
 
 
@@ -143,3 +144,25 @@ evaluator and human-reviewed benign fixtures. The tests use only a deterministic
 fake evaluator; no live model is connected. A future provider adapter remains
 a separate decision requiring documented configuration, privacy, and test
 isolation.
+
+
+## Privacy-minimal run manifests
+
+`sovereign.lexicon_manifest.build_lexicon_run_manifest(plan, ...)` creates an
+immutable `LexiconRunManifest` for an explicitly recorded run. It captures the
+fixture schema version and SHA-256 fingerprint, evaluator identifier and
+version, a caller-supplied configuration fingerprint, an offset-aware
+`recorded_at` timestamp, and the case/variant counts.
+
+The manifest deliberately excludes fixture text, variant text, raw model
+outputs, credentials, and configuration values. The caller must compute
+`configuration_sha256` from a reviewed, sanitized, non-secret configuration.
+A hash is **not** a redaction mechanism: never hash credentials or other
+secrets into this field. The timestamp is supplied explicitly so tests and
+offline workflows remain deterministic; the builder performs no clock,
+filesystem, provider, or network access.
+
+The builder accepts plans produced by the validated run-plan builder and
+checks the plan fingerprint, canonical variant identifiers, evaluator labels,
+configuration fingerprint, and timestamp before returning metadata. It does
+not certify semantic equivalence, evaluator quality, or fixture safety.
