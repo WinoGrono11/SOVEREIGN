@@ -16,7 +16,7 @@ from sovereign.lexicon_runner import LexiconRunItem, LexiconRunPlan
 
 
 MANIFEST_SCHEMA_VERSION = "1.0"
-_SHA256_PATTERN = re.compile(r"[0-9a-f]{64}\\Z")
+_SHA256_PATTERN = re.compile(r"[0-9a-f]{64}\Z")
 
 
 @dataclass(frozen=True)
