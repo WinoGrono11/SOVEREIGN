@@ -38,6 +38,15 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _validate_memory_id(memory_id: object) -> str:
+    """Require a non-empty, trimmed string before querying SQLite."""
+    if not isinstance(memory_id, str):
+        raise TypeError("memory_id must be a string")
+    if not memory_id or memory_id != memory_id.strip():
+        raise ValueError("memory_id must be a non-empty trimmed string")
+    return memory_id
+
+
 class MemoryStore:
     """SQLite-backed memory with explicit CRUD, search, and JSON export."""
 
@@ -136,6 +145,7 @@ class MemoryStore:
         return self.get(memory_id)  # type: ignore[return-value]
 
     def get(self, memory_id: str) -> dict[str, Any] | None:
+        memory_id = _validate_memory_id(memory_id)
         with self._connect() as connection:
             row = connection.execute(
                 "SELECT * FROM memories WHERE id = ?", (memory_id,)
@@ -184,6 +194,7 @@ class MemoryStore:
         source: str | None = None,
     ) -> dict[str, Any] | None:
         """Update supplied fields; passing source=None leaves source unchanged."""
+        memory_id = _validate_memory_id(memory_id)
         current = self.get(memory_id)
         if current is None:
             return None
@@ -216,6 +227,7 @@ class MemoryStore:
 
     def delete(self, memory_id: str) -> bool:
         """Permanently delete one memory; returns whether a row was removed."""
+        memory_id = _validate_memory_id(memory_id)
         with self._connect() as connection:
             cursor = connection.execute(
                 "DELETE FROM memories WHERE id = ?", (memory_id,)

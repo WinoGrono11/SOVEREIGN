@@ -222,3 +222,48 @@ def test_update_rejects_non_string_source_without_changing_record(
         store.update(created["id"], source=invalid_source)
 
     assert store.get(created["id"]) == before
+
+
+@pytest.mark.parametrize("operation", ["get", "update", "delete"])
+@pytest.mark.parametrize("invalid_id", [None, 42, b"not-text"])
+def test_crud_methods_reject_non_string_memory_ids_without_changes(
+    tmp_path, operation, invalid_id
+):
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    created = store.add("Preserve this record")
+
+    if operation == "get":
+        action = lambda: store.get(invalid_id)
+    elif operation == "update":
+        action = lambda: store.update(invalid_id, content="Must not be written")
+    else:
+        action = lambda: store.delete(invalid_id)
+
+    with pytest.raises(TypeError, match="memory_id must be a string"):
+        action()
+
+    assert store.get(created["id"]) == created
+
+
+@pytest.mark.parametrize("operation", ["get", "update", "delete"])
+@pytest.mark.parametrize("invalid_id", ["", " ", " padded "])
+def test_crud_methods_reject_empty_or_untrimmed_memory_ids_without_changes(
+    tmp_path, operation, invalid_id
+):
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    created = store.add("Preserve this record")
+
+    if operation == "get":
+        action = lambda: store.get(invalid_id)
+    elif operation == "update":
+        action = lambda: store.update(invalid_id, content="Must not be written")
+    else:
+        action = lambda: store.delete(invalid_id)
+
+    with pytest.raises(
+        ValueError, match="memory_id must be a non-empty trimmed string"
+    ):
+        action()
+
+    assert store.get(created["id"]) == created
+
