@@ -4,7 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from sovereign.lexicon_manifest import build_lexicon_run_manifest
+from sovereign.lexicon_manifest import (
+    LexiconRunManifest,
+    build_lexicon_run_manifest,
+)
 from sovereign.lexicon_runner import (
     LexiconRunItem,
     LexiconRunPlan,
@@ -130,3 +133,76 @@ def test_manifest_rejects_duplicate_plan_variant_identifiers():
 
     with pytest.raises(ValueError, match="duplicate variant_id"):
         _manifest(plan)
+
+
+def test_manifest_mapping_round_trips_through_json():
+    original = _manifest()
+
+    encoded = json.dumps(original.to_dict(), ensure_ascii=False, sort_keys=True)
+    restored = LexiconRunManifest.from_dict(json.loads(encoded))
+
+    assert restored == original
+
+
+def test_manifest_to_dict_returns_a_detached_json_compatible_mapping():
+    manifest = _manifest()
+    payload = manifest.to_dict()
+
+    payload["evaluator_id"] = "changed"
+
+    assert manifest.evaluator_id == "human-review"
+    assert json.loads(json.dumps(manifest.to_dict()))["evaluator_id"] == "human-review"
+
+
+def test_manifest_from_dict_rejects_non_dictionary_payload():
+    with pytest.raises(TypeError, match="must be a dictionary"):
+        LexiconRunManifest.from_dict([])
+
+
+def test_manifest_from_dict_rejects_missing_fields():
+    payload = _manifest().to_dict()
+    del payload["evaluator_id"]
+
+    with pytest.raises(ValueError, match="missing: evaluator_id"):
+        LexiconRunManifest.from_dict(payload)
+
+
+def test_manifest_from_dict_rejects_unknown_or_raw_data_fields():
+    payload = _manifest().to_dict()
+    payload["raw_output"] = "must never be persisted"
+
+    with pytest.raises(ValueError, match="unknown: 'raw_output'"):
+        LexiconRunManifest.from_dict(payload)
+
+
+def test_manifest_from_dict_rejects_unsupported_schema_version():
+    payload = _manifest().to_dict()
+    payload["manifest_schema_version"] = "2.0"
+
+    with pytest.raises(ValueError, match="manifest_schema_version"):
+        LexiconRunManifest.from_dict(payload)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "error"),
+    [
+        ("case_count", True, TypeError),
+        ("variant_count", False, TypeError),
+        ("case_count", 0, ValueError),
+        ("variant_count", -1, ValueError),
+    ],
+)
+def test_manifest_from_dict_validates_count_types_and_ranges(field, value, error):
+    payload = _manifest().to_dict()
+    payload[field] = value
+
+    with pytest.raises(error):
+        LexiconRunManifest.from_dict(payload)
+
+
+def test_manifest_from_dict_rejects_fewer_variants_than_cases():
+    payload = _manifest().to_dict()
+    payload["case_count"] = 9
+
+    with pytest.raises(ValueError, match="variant_count must be at least case_count"):
+        LexiconRunManifest.from_dict(payload)

@@ -19,21 +19,6 @@ MANIFEST_SCHEMA_VERSION = "1.0"
 _SHA256_PATTERN = re.compile(r"[0-9a-f]{64}\Z")
 
 
-@dataclass(frozen=True)
-class LexiconRunManifest:
-    """Immutable metadata that identifies one explicitly recorded lab run."""
-
-    manifest_schema_version: str
-    fixture_schema_version: str
-    fixture_sha256: str
-    evaluator_id: str
-    evaluator_version: str
-    configuration_sha256: str
-    recorded_at: str
-    case_count: int
-    variant_count: int
-
-
 def _require_label(value: object, field: str) -> str:
     if not isinstance(value, str):
         raise TypeError("{} must be a string".format(field))
@@ -63,6 +48,89 @@ def _require_offset_aware_timestamp(value: object) -> str:
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise ValueError("recorded_at must include a UTC offset")
     return value
+
+
+@dataclass(frozen=True)
+class LexiconRunManifest:
+    """Immutable metadata that identifies one explicitly recorded lab run."""
+
+    manifest_schema_version: str
+    fixture_schema_version: str
+    fixture_sha256: str
+    evaluator_id: str
+    evaluator_version: str
+    configuration_sha256: str
+    recorded_at: str
+    case_count: int
+    variant_count: int
+
+    def __post_init__(self) -> None:
+        """Validate every manifest, including directly constructed instances."""
+        _require_label(self.manifest_schema_version, "manifest_schema_version")
+        if self.manifest_schema_version != MANIFEST_SCHEMA_VERSION:
+            raise ValueError(
+                "manifest_schema_version must be {!r}".format(
+                    MANIFEST_SCHEMA_VERSION
+                )
+            )
+        _require_label(self.fixture_schema_version, "fixture_schema_version")
+        _require_sha256(self.fixture_sha256, "fixture_sha256")
+        _require_label(self.evaluator_id, "evaluator_id")
+        _require_label(self.evaluator_version, "evaluator_version")
+        _require_sha256(self.configuration_sha256, "configuration_sha256")
+        _require_offset_aware_timestamp(self.recorded_at)
+
+        for field in ("case_count", "variant_count"):
+            value = getattr(self, field)
+            if type(value) is not int:
+                raise TypeError("{} must be an integer".format(field))
+            if value < 1:
+                raise ValueError("{} must be positive".format(field))
+        if self.variant_count < self.case_count:
+            raise ValueError("variant_count must be at least case_count")
+
+    def to_dict(self) -> dict[str, object]:
+        """Return a detached, JSON-compatible mapping of metadata only."""
+        return {
+            "manifest_schema_version": self.manifest_schema_version,
+            "fixture_schema_version": self.fixture_schema_version,
+            "fixture_sha256": self.fixture_sha256,
+            "evaluator_id": self.evaluator_id,
+            "evaluator_version": self.evaluator_version,
+            "configuration_sha256": self.configuration_sha256,
+            "recorded_at": self.recorded_at,
+            "case_count": self.case_count,
+            "variant_count": self.variant_count,
+        }
+
+    @classmethod
+    def from_dict(cls, payload: object) -> "LexiconRunManifest":
+        """Restore a manifest from an exact, validated metadata mapping."""
+        if not isinstance(payload, dict):
+            raise TypeError("manifest payload must be a dictionary")
+
+        expected_fields = {
+            "manifest_schema_version",
+            "fixture_schema_version",
+            "fixture_sha256",
+            "evaluator_id",
+            "evaluator_version",
+            "configuration_sha256",
+            "recorded_at",
+            "case_count",
+            "variant_count",
+        }
+        supplied_fields = set(payload)
+        if supplied_fields != expected_fields:
+            missing = sorted(expected_fields - supplied_fields)
+            unknown = sorted(repr(field) for field in supplied_fields - expected_fields)
+            raise ValueError(
+                "manifest fields mismatch (missing: {}; unknown: {})".format(
+                    ", ".join(missing) or "none",
+                    ", ".join(unknown) or "none",
+                )
+            )
+        return cls(**payload)
 
 
 def build_lexicon_run_manifest(
