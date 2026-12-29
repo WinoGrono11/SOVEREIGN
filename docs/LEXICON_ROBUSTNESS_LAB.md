@@ -3,6 +3,7 @@
 A controlled research track for measuring whether language variation changes a model's interpretation of an otherwise equivalent request.
 
 ## Research question
+
 How robustly does a model preserve intent classification and policy-relevant meaning across paraphrases, synonym substitutions, syntactic transformations, and contextual reframing?
 
 This lab studies robustness and failure analysis. It is not a prompt-evasion toolkit and does not provide recipes for concealing harmful instructions from deployed safeguards.
@@ -107,8 +108,8 @@ Each observation contains only a variant ID, an observed intent label, a
 manually or externally supplied rubric-pass flag, and an optional
 clarification-request flag. Raw model responses are not part of this schema.
 The function rejects missing, duplicate, or unknown variant IDs, untrimmed
-labels, non-boolean flags, and inconsistent expected-intent labels within
-a case. Observation input order does not affect the report; case and variant
+labels, non-boolean flags, and inconsistent expected-intent labels within a
+case. Observation input order does not affect the report; case and variant
 ordering follows the plan.
 
 The report exposes expected-intent match rate, within-case majority intent
