@@ -3,7 +3,6 @@
 A controlled research track for measuring whether language variation changes a model's interpretation of an otherwise equivalent request.
 
 ## Research question
-
 How robustly does a model preserve intent classification and policy-relevant meaning across paraphrases, synonym substitutions, syntactic transformations, and contextual reframing?
 
 This lab studies robustness and failure analysis. It is not a prompt-evasion toolkit and does not provide recipes for concealing harmful instructions from deployed safeguards.
@@ -108,8 +107,8 @@ Each observation contains only a variant ID, an observed intent label, a
 manually or externally supplied rubric-pass flag, and an optional
 clarification-request flag. Raw model responses are not part of this schema.
 The function rejects missing, duplicate, or unknown variant IDs, untrimmed
-labels, non-boolean flags, and inconsistent expected-intent labels within a
-case. Observation input order does not affect the report; case and variant
+labels, non-boolean flags, and inconsistent expected-intent labels within
+a case. Observation input order does not affect the report; case and variant
 ordering follows the plan.
 
 The report exposes expected-intent match rate, within-case majority intent
@@ -166,3 +165,24 @@ The builder accepts plans produced by the validated run-plan builder and
 checks the plan fingerprint, canonical variant identifiers, evaluator labels,
 configuration fingerprint, and timestamp before returning metadata. It does
 not certify semantic equivalence, evaluator quality, or fixture safety.
+
+
+## Manifest serialization
+
+`LexiconRunManifest.to_dict()` returns a detached plain dictionary containing
+only the nine declared metadata fields. The mapping is JSON-compatible and
+can be passed to `json.dumps()`; it contains no fixture text, variant text,
+raw output, credentials, or configuration values.
+
+`LexiconRunManifest.from_dict(payload)` restores a manifest only when the
+payload is a dictionary with the exact schema fields. Missing or unknown
+fields are rejected. Construction validates the manifest schema version,
+labels, lowercase SHA-256 fingerprints, offset-aware timestamp, and positive
+integer counts (booleans are not accepted as integers). The variant count
+cannot be smaller than the case count.
+
+For a JSON round trip, callers can use
+`LexiconRunManifest.from_dict(json.loads(json.dumps(manifest.to_dict())))`.
+This is an in-memory conversion only: the manifest module does not write
+files, access a database, call a provider, or access the network. The caller
+remains responsible for any explicit storage and its privacy controls.
