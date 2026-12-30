@@ -182,8 +182,13 @@ labels, lowercase SHA-256 fingerprints, offset-aware timestamp, and positive
 integer counts (booleans are not accepted as integers). The variant count
 cannot be smaller than the case count.
 
-For a JSON round trip, callers can use
-`LexiconRunManifest.from_dict(json.loads(json.dumps(manifest.to_dict())))`.
+For a canonical JSON round trip, callers can use
+`manifest.to_json()` and `LexiconRunManifest.from_json(payload)`. The JSON
+representation is compact, sorts object keys, and preserves Unicode text, so
+the same manifest produces the same serialized string. The parser rejects
+duplicate object keys and non-standard JSON constants before applying the
+same exact-field and schema validation as `from_dict()`.
+
 This is an in-memory conversion only: the manifest module does not write
 files, access a database, call a provider, or access the network. The caller
 remains responsible for any explicit storage and its privacy controls.

@@ -8,6 +8,7 @@ non-secret configuration; a hash is not a redaction mechanism.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from datetime import datetime
@@ -102,6 +103,44 @@ class LexiconRunManifest:
             "case_count": self.case_count,
             "variant_count": self.variant_count,
         }
+
+    def to_json(self) -> str:
+        """Return canonical compact JSON containing metadata only."""
+        return json.dumps(
+            self.to_dict(),
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+
+    @classmethod
+    def from_json(cls, payload: object) -> "LexiconRunManifest":
+        """Restore a manifest from strict JSON text without duplicate keys."""
+        if not isinstance(payload, str):
+            raise TypeError("manifest JSON payload must be a string")
+
+        def reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+            result: dict[str, object] = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError("duplicate JSON object key")
+                result[key] = value
+            return result
+
+        def reject_constant(value: str) -> object:
+            raise ValueError(
+                "non-standard JSON constant {!r}".format(value)
+            )
+
+        try:
+            decoded = json.loads(
+                payload,
+                object_pairs_hook=reject_duplicate_keys,
+                parse_constant=reject_constant,
+            )
+        except ValueError as exc:
+            raise ValueError("manifest JSON must be valid strict JSON") from exc
+        return cls.from_dict(decoded)
 
     @classmethod
     def from_dict(cls, payload: object) -> "LexiconRunManifest":

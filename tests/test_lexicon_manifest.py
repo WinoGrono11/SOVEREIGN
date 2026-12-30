@@ -144,6 +144,48 @@ def test_manifest_mapping_round_trips_through_json():
     assert restored == original
 
 
+def test_manifest_json_serialization_is_canonical_and_round_trips():
+    manifest = _manifest(evaluator_id="ocena-żółw")
+
+    encoded = manifest.to_json()
+
+    assert encoded == manifest.to_json()
+    assert "ocena-żółw" in encoded
+    assert json.loads(encoded) == manifest.to_dict()
+    assert LexiconRunManifest.from_json(encoded) == manifest
+
+
+@pytest.mark.parametrize("payload", [None, {}, []])
+def test_manifest_from_json_rejects_non_string_payload(payload):
+    with pytest.raises(TypeError, match="must be a string"):
+        LexiconRunManifest.from_json(payload)
+
+
+def test_manifest_from_json_rejects_invalid_json():
+    with pytest.raises(ValueError, match="valid strict JSON"):
+        LexiconRunManifest.from_json("{invalid")
+
+
+def test_manifest_from_json_rejects_duplicate_object_keys():
+    encoded = _manifest().to_json().replace(
+        '"evaluator_id":"human-review"',
+        '"evaluator_id":"human-review","evaluator_id":"other"',
+    )
+
+    with pytest.raises(ValueError, match="valid strict JSON"):
+        LexiconRunManifest.from_json(encoded)
+
+
+def test_manifest_from_json_rejects_non_standard_constants():
+    encoded = _manifest().to_json().replace(
+        '"case_count":4',
+        '"case_count":NaN',
+    )
+
+    with pytest.raises(ValueError, match="valid strict JSON"):
+        LexiconRunManifest.from_json(encoded)
+
+
 def test_manifest_to_dict_returns_a_detached_json_compatible_mapping():
     manifest = _manifest()
     payload = manifest.to_dict()
