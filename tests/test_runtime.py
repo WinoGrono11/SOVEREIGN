@@ -2,6 +2,12 @@ from typing import Sequence
 
 import pytest
 
+from sovereign.providers.base import (
+    ProviderError,
+    ProviderResponseError,
+    ProviderTimeoutError,
+    ProviderTransportError,
+)
 from sovereign.runtime import Runtime
 from sovereign.types import Message, ModelResponse
 
@@ -43,6 +49,16 @@ class UnnamedProvider:
             provider="unnamed",
             model=model,
         )
+
+
+class FailingProvider:
+    name = "failing"
+
+    def __init__(self, error: ProviderError) -> None:
+        self.error = error
+
+    def generate(self, messages: Sequence[Message], *, model: str) -> ModelResponse:
+        raise self.error
 
 
 def test_runtime_delegates_to_provider() -> None:
@@ -91,7 +107,7 @@ def test_runtime_rejects_non_sequence_and_non_message_inputs() -> None:
     with pytest.raises(TypeError, match="sequence of Message"):
         runtime.generate("Hello")
 
-    with pytest.raises(TypeError, match=r"messages\[0\] must be a Message"):
+    with pytest.raises(TypeError, match=r"messages\\[0\\] must be a Message"):
         runtime.generate([{"role": "user", "content": "Hello"}])
 
 
@@ -144,3 +160,22 @@ def test_runtime_rejects_mismatched_provider_identity() -> None:
         match="response provider must match configured provider name",
     ):
         runtime.generate([Message(role="user", content="Hello")])
+
+
+@pytest.mark.parametrize(
+    "error_type",
+    [
+        ProviderError,
+        ProviderTimeoutError,
+        ProviderTransportError,
+        ProviderResponseError,
+    ],
+)
+def test_runtime_preserves_typed_provider_errors(error_type) -> None:
+    error = error_type("controlled provider failure")
+    runtime = Runtime(FailingProvider(error), model="test-model")
+
+    with pytest.raises(error_type) as raised:
+        runtime.generate([Message(role="user", content="Hello")])
+
+    assert raised.value is error
