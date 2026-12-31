@@ -30,6 +30,15 @@ Model Provider interface
 ### 1. Provider-neutral core
 The runtime depends on a small interface, not a vendor-specific SDK. Provider adapters translate between that interface and provider APIs.
 
+Provider adapters should classify provider-side failures with the public exception hierarchy in `sovereign.providers.base`:
+
+- `ProviderTimeoutError`: the configured request time limit was exceeded.
+- `ProviderTransportError`: the request failed at the transport layer.
+- `ProviderResponseError`: the provider returned an invalid or unusable response.
+- `ProviderError`: the common base for other classified provider failures.
+
+The runtime propagates these exceptions unchanged. It does not retry, swallow, or reclassify them; adapters should chain the original exception with `raise ... from exc` when available. Caller-input validation errors and violations of the typed `ModelResponse` contract remain distinct from provider transport failures. These types describe failure categories, not retry permission or an automatic retry policy.
+
 ### 2. Explicit memory
 Memory is a separate subsystem, not an assumed property of the model. The first local SQLite backend supports explicit add, inspect, substring search, update, deletion and JSON export. `import_json()` restores a validated export only into an empty store and performs the inserts in one SQLite transaction. The runtime does not write memories automatically. Future work includes retention rules, encryption and multi-user access control.
 
@@ -61,7 +70,7 @@ Changing the provider changes the model implementation. Conversation history and
 
 ## Current implementation snapshot
 
-- The provider-neutral runtime delegates one explicit generation request to a supplied provider.
+- The provider-neutral runtime delegates one explicit generation request to a supplied provider and propagates typed provider failures without retrying or reclassifying them.
 - Runtime construction requires a non-empty provider identifier, and each response must report the same provider identifier. The reported model name remains provider-supplied so aliases and canonical names can be represented.
 - The SQLite memory store is independent of the runtime and writes only when a caller invokes its API.
 - The Lexicon Robustness Lab has a benign seed fixture and a deterministic structural validator. Semantic equivalence and content-safety review remain human responsibilities.
