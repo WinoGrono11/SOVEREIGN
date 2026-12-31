@@ -27,7 +27,11 @@ class Runtime:
         self._model = model
 
     def generate(self, messages: Sequence[Message]) -> ModelResponse:
-        """Validate both sides of the provider boundary before returning."""
+        """Validate both sides of the provider boundary before returning.
+
+        Typed ProviderError exceptions from the adapter propagate unchanged.
+        The runtime does not retry or reclassify provider failures.
+        """
         if (not isinstance(messages, Sequence)
                 or isinstance(messages, (str, bytes, bytearray))):
             raise TypeError("messages must be a sequence of Message objects")
