@@ -1,4 +1,5 @@
 import json
+import sqlite3
 
 import pytest
 
@@ -267,3 +268,30 @@ def test_crud_methods_reject_empty_or_untrimmed_memory_ids_without_changes(
 
     assert store.get(created["id"]) == created
 
+def test_import_json_rolls_back_all_rows_when_insert_fails_mid_transaction(tmp_path):
+    source = MemoryStore(tmp_path / "source.sqlite3")
+    source.add("First fixture record")
+    source.add("Second fixture record")
+    snapshot = source.export_json()
+
+    target = MemoryStore(tmp_path / "target.sqlite3")
+    connection = sqlite3.connect(target.database)
+    try:
+        connection.execute(
+            """
+            CREATE TRIGGER reject_after_first_insert
+            BEFORE INSERT ON memories
+            WHEN (SELECT COUNT(*) FROM memories) >= 1
+            BEGIN
+                SELECT RAISE(ABORT, 'simulated fixture constraint failure');
+            END;
+            """
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    with pytest.raises(sqlite3.IntegrityError, match="simulated fixture constraint failure"):
+        target.import_json(snapshot)
+
+    assert target.export_json() == "[]"
